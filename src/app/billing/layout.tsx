@@ -1,0 +1,13 @@
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { auth } from "@/lib/auth";
+import { redirect } from "next/navigation";
+
+export default async function BillingLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth();
+
+  if (!session) {
+    redirect("/login");
+  }
+
+  return <DashboardShell session={session}>{children}</DashboardShell>;
+}
