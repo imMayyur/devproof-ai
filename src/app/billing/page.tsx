@@ -16,12 +16,25 @@ import { useEffect, useState } from "react";
 
 export default function BillingPage() {
   const searchParams = useSearchParams();
-  const [sub, setSub] = useState<UserSubscription>(getSubscriptionFromStorage());
+  const [sub, setSub] = useState<UserSubscription>({
+    plan: "free",
+    status: "none",
+    currentPeriodEnd: null,
+    razorpayCustomerId: null,
+    razorpaySubscriptionId: null,
+    analysesUsedThisMonth: 0,
+  });
+  const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
   const showSuccess = searchParams.get("success") === "true";
 
   useEffect(() => {
-    if (showSuccess && sub.plan === "free") {
+    setSub(getSubscriptionFromStorage());
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (showSuccess && mounted && sub.plan === "free") {
       const updated: UserSubscription = {
         ...sub,
         plan: "pro",
@@ -198,7 +211,7 @@ export default function BillingPage() {
                 <GradientButton
                   variant="primary"
                   size="sm"
-                  className="w-full gap-2"
+                  className="w-full gap-2 flex justify-center items-center"
                   onClick={() => handleUpgrade("pro")}
                   disabled={loading === "pro"}
                 >
@@ -212,7 +225,7 @@ export default function BillingPage() {
                 <GradientButton
                   variant="secondary"
                   size="sm"
-                  className="w-full gap-2"
+                  className="w-full gap-2 flex justify-center items-center"
                   onClick={() => handleUpgrade("recruiter")}
                   disabled={loading === "recruiter"}
                 >
@@ -240,7 +253,7 @@ export default function BillingPage() {
               To cancel or change your plan, contact support or manage via Razorpay.
             </p>
             <Link href="/pricing">
-              <GradientButton variant="secondary" size="sm" className="gap-2">
+              <GradientButton variant="secondary" size="sm" className="gap-2 flex justify-center items-center">
                 <CreditCard className="w-4 h-4" />
                 View Plans
               </GradientButton>
