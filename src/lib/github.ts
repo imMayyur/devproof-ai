@@ -266,10 +266,13 @@ export async function getGitHubStats(accessToken: string): Promise<GitHubStats> 
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
   const recentActivity = ownRepos.filter((r) => new Date(r.pushed_at) > thirtyDaysAgo).slice(0, 10);
 
-  // Account age in years
-  const accountAge = Math.floor(
-    (Date.now() - new Date(repos[0]?.created_at || Date.now()).getTime()) / (365.25 * 24 * 60 * 60 * 1000),
-  );
+  // Account age in years (calculated from oldest repo as proxy — user.created_at set in getDeveloperProfile)
+  const oldestRepo = [...ownRepos].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+  )[0];
+  const accountAge = oldestRepo
+    ? Math.floor((Date.now() - new Date(oldestRepo.created_at).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+    : 0;
 
   const avgStarsPerRepo = ownRepos.length > 0 ? Math.round(totalStars / ownRepos.length) : 0;
 
@@ -291,6 +294,9 @@ export async function getGitHubStats(accessToken: string): Promise<GitHubStats> 
 
 export async function getDeveloperProfile(accessToken: string): Promise<DeveloperProfile> {
   const [user, stats] = await Promise.all([getGitHubProfile(accessToken), getGitHubStats(accessToken)]);
+
+  // Override account age with actual user creation date
+  stats.accountAge = Math.floor((Date.now() - new Date(user.created_at).getTime()) / (365.25 * 24 * 60 * 60 * 1000));
 
   const insights = generateInsights(user, stats, stats.topRepos);
 
